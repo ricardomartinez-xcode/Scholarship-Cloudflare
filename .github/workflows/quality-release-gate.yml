@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       CI: "true"
     steps:
@@ -45,6 +45,14 @@ jobs:
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
+
+      - name: Verify offline extension regression tests
+        run: |
+          node tests/extension/recalc-sender-10.7.1-offline.test.mjs
+          cat > .playwright-extension-ci.config.cjs <<'EOF'
+          module.exports = { testDir: "tests/extension/playwright", workers: 1, timeout: 60000, reporter: "list", use: { headless: true } };
+          EOF
+          npx playwright test --config=.playwright-extension-ci.config.cjs recalc-sender-10.7-media.spec.ts recalc-sender-10.7.3-campaign-delete.spec.ts
 
       - name: Run release gate
         run: npm run release:gate
